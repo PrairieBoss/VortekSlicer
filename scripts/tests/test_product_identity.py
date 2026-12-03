@@ -4,6 +4,7 @@ Run with the VS2022 compiler on PATH to include the native probes. No test
 opens the real registry, credential store, or user configuration directories.
 """
 
+import json
 import os
 from pathlib import Path
 import re
@@ -27,13 +28,16 @@ class TestProductIdentity(unittest.TestCase):
         script = cls.work / "configure.cmake"
         script.write_text(f'''
 include("{source}/version.inc")
-set(SLIC3R_BUILD_ID "identity-test")
 set(ORCA_CHECK_GCODE_PLACEHOLDERS 0)
 set(SLIC3R_RESOURCES_DIR "{source}/resources")
 configure_file("{source}/src/libslic3r/libslic3r_version.h.in"
                "${{CMAKE_CURRENT_LIST_DIR}}/libslic3r_version.h" @ONLY)
 configure_file("{source}/src/dev-utils/platform/msw/OrcaSlicer.rc.in"
                "${{CMAKE_CURRENT_LIST_DIR}}/OrcaSlicer.rc" @ONLY)
+set(ORCA_WINDOWS_VERSION_DLL ON)
+configure_file("{source}/src/dev-utils/platform/msw/OrcaSlicer.rc.in"
+               "${{CMAKE_CURRENT_LIST_DIR}}/OrcaSlicer-dll.rc" @ONLY)
+unset(ORCA_WINDOWS_VERSION_DLL)
 configure_file("{source}/src/dev-utils/platform/msw/OrcaSlicer.manifest.in"
                "${{CMAKE_CURRENT_LIST_DIR}}/OrcaSlicer.manifest" @ONLY)
 ''', encoding="utf-8")
@@ -54,7 +58,7 @@ configure_file("{source}/src/dev-utils/platform/msw/OrcaSlicer.manifest.in"
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_generated_resources_have_no_unexpanded_variables(self):
-        for name in ("libslic3r_version.h", "OrcaSlicer.rc", "OrcaSlicer.manifest"):
+        for name in ("libslic3r_version.h", "OrcaSlicer.rc", "OrcaSlicer-dll.rc", "OrcaSlicer.manifest"):
             with self.subTest(resource=name):
                 self.assertNotRegex((self.work / name).read_text(), r"@[A-Za-z_]+@")
 
@@ -234,12 +238,32 @@ int main() {
 }
 ''')
 
-    @unittest.skipUnless(shutil.which("rc"), "Windows SDK developer environment not active")
-    def test_windows_resource_compiles(self):
-        result = subprocess.run(["rc", "/nologo", "/fo", "identity.res", "OrcaSlicer.rc"],
-                                cwd=self.work, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertGreater((self.work / "identity.res").stat().st_size, 0)
+    @unittest.skipUnless(shutil.which("rc") and shutil.which("link"),
+                         "Windows SDK developer environment not active")
+    def test_windows_resources_link_with_readable_version_info(self):
+        for stem, original_name in (("OrcaSlicer", "orca-slicer.exe"),
+                                    ("OrcaSlicer-dll", "OrcaSlicer.dll")):
+            with self.subTest(resource=stem):
+                result = subprocess.run(["rc", "/nologo", "/fo", f"{stem}.res", f"{stem}.rc"],
+                                        cwd=self.work, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                specimen = f"{stem}-identity.dll"
+                result = subprocess.run(
+                    ["link", "/nologo", "/dll", "/noentry", "/manifest:no",
+                     "/machine:x64", f"/out:{specimen}", f"{stem}.res"],
+                    cwd=self.work, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                result = subprocess.run(
+                    ["powershell.exe", "-NoProfile", "-Command",
+                     f"(Get-Item -LiteralPath '{specimen}').VersionInfo | "
+                     "Select-Object ProductName, CompanyName, OriginalFilename, ProductVersion "
+                     "| ConvertTo-Json -Compress"],
+                    cwd=self.work, check=True, capture_output=True, text=True)
+                metadata = json.loads(result.stdout)
+                self.assertEqual(metadata["ProductName"], "VortekSlicer")
+                self.assertEqual(metadata["CompanyName"], "Vortek Manufacturing")
+                self.assertEqual(metadata["OriginalFilename"], original_name)
+                self.assertRegex(metadata["ProductVersion"], r"^\d+\.\d+\.\d+")
 
     @unittest.skipUnless(shutil.which("cl"), "MSVC developer environment not active")
     def test_startup_ignores_upstream_portable_data_and_honors_explicit_override(self):

@@ -1,25 +1,42 @@
+#include <winver.h>
+
+#cmakedefine ORCA_WINDOWS_VERSION_DLL
+
 1 VERSIONINFO
-FILEVERSION @SLIC3R_VERSION@
-PRODUCTVERSION @SLIC3R_VERSION@
+FILEVERSION @ORCA_VERSION_MAJOR@,@ORCA_VERSION_MINOR@,@ORCA_VERSION_PATCH@,0
+PRODUCTVERSION @ORCA_VERSION_MAJOR@,@ORCA_VERSION_MINOR@,@ORCA_VERSION_PATCH@,0
+FILEOS VOS_NT_WINDOWS32
+#ifdef ORCA_WINDOWS_VERSION_DLL
+FILETYPE VFT_DLL
+#else
+FILETYPE VFT_APP
+#endif
 {
  BLOCK "StringFileInfo"
  {
-  BLOCK "040904E4"
+  BLOCK "040904B0"
   {
    VALUE "CompanyName", "@SLIC3R_APP_VENDOR@"
    VALUE "FileDescription", "@SLIC3R_APP_NAME@"
-   VALUE "FileVersion", "@SLIC3R_BUILD_ID@"
+   VALUE "FileVersion", "@SoftFever_VERSION@"
    VALUE "ProductName", "@SLIC3R_APP_NAME@"
-   VALUE "ProductVersion", "@SLIC3R_BUILD_ID@"
+   VALUE "ProductVersion", "@SoftFever_VERSION@"
    VALUE "InternalName", "@SLIC3R_APP_NAME@"
    VALUE "LegalCopyright", ""
+#ifdef ORCA_WINDOWS_VERSION_DLL
+   VALUE "OriginalFilename", "OrcaSlicer.dll"
+#else
    VALUE "OriginalFilename", "orca-slicer.exe"
+#endif
   }
  }
  BLOCK "VarFileInfo"
  {
-   VALUE "Translation", 0x409, 1252
+   VALUE "Translation", 0x0409, 1200
  }
 }
+
+#ifndef ORCA_WINDOWS_VERSION_DLL
 2 ICON "@SLIC3R_RESOURCES_DIR@/images/OrcaSlicer.ico"
-1 24 "OrcaSlicer.manifest" 
+1 24 "OrcaSlicer.manifest"
+#endif
