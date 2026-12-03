@@ -7,6 +7,7 @@
 
 #include "plugin_test_utils.hpp"
 
+#include <boost/algorithm/string/case_conv.hpp>
 #include <boost/filesystem.hpp>
 
 #include <string>
@@ -71,9 +72,18 @@ TEST_CASE("Plugin audit denies app config and token filenames anywhere", "[audit
 
     SECTION("matching is case-insensitive on every platform")
     {
+        CHECK(mgr.is_denied_filename(fs::path(boost::algorithm::to_lower_copy(std::string(SLIC3R_APP_KEY ".conf")))));
         CHECK(mgr.is_denied_filename(fs::path("orcaslicer.conf")));
         CHECK(mgr.is_denied_filename(fs::path("ORCASLICER.CONF")));
         CHECK(mgr.is_denied_filename(fs::path("ORCA_REFRESH_TOKEN.SEC")));
+    }
+
+    SECTION("the upstream app and viewer settings stay protected alongside the fork")
+    {
+        CHECK(mgr.is_denied_filename(fs::path("OrcaSlicer.conf.bak")));
+        CHECK(mgr.is_denied_filename(fs::path("OrcaSlicer.ini")));
+        CHECK(mgr.is_denied_filename(fs::path("OrcaSlicerGcodeViewer.conf")));
+        CHECK(mgr.is_denied_filename(fs::path("OrcaSlicerGcodeViewer.ini")));
     }
 
     SECTION("an unrelated name that merely shares a stem is not denied")

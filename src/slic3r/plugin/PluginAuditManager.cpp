@@ -15,6 +15,7 @@
 #include <slic3r/GUI/GUI_App.hpp>
 #include <slic3r/plugin/PluginFsUtils.hpp>
 #include <slic3r/plugin/PluginManager.hpp>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -282,13 +283,20 @@ std::vector<std::string> PluginAuditManager::default_denied_filenames()
     // four names is cheaper and more robust than replicating that; the two unused names cost one
     // string comparison each.  Single-sourced here so install_hook() and the tests seed from the
     // same list and cannot drift apart.
-    return {
+    std::vector<std::string> filenames{
         SLIC3R_APP_KEY ".conf",
         GCODEVIEWER_APP_KEY ".conf",
         SLIC3R_APP_KEY ".ini",
         GCODEVIEWER_APP_KEY ".ini",
         secret_constants::USER_SECRET_FILENAME,
     };
+    // OrcaSlicer can coexist with the fork. Keep its configuration and viewer
+    // filenames protected even when a plugin has access to a shared directory.
+    if (std::string_view(SLIC3R_APP_KEY) != "OrcaSlicer") {
+        filenames.insert(filenames.end(), {"OrcaSlicer.conf", "OrcaSlicerGcodeViewer.conf",
+                                           "OrcaSlicer.ini", "OrcaSlicerGcodeViewer.ini"});
+    }
+    return filenames;
 }
 
 bool PluginAuditManager::is_denied_filename(const boost::filesystem::path& candidate) const
