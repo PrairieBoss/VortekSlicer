@@ -8,7 +8,7 @@
 #include "MsgDialog.hpp"
 #include "I18N.hpp"
 #include "libslic3r/AppConfig.hpp"
-#include "libslic3r/libslic3r_version.h"
+#include "libslic3r_version.h"
 #include "libslic3r/Format/DRC.hpp"
 #include "libslic3r/CAD/SketchEngine.hpp"
 #include <wx/language.h>
