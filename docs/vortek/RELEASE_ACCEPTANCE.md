@@ -60,6 +60,14 @@ The test never sends G-code to a printer. A missing binary is reported as
 skipped (77), which is not functional validation. This check does not replace
 GUI preview, transforms, co-installation, packaging or clean-machine acceptance.
 
+To exercise the files staged for users, run the same test against the installed
+launcher after extracting the portable archive or staging the install:
+
+```powershell
+python tests/cli/test_cli_roundtrip.py --binary build/OrcaSlicer/orca-slicer.exe `
+    --source-root . --work-root build-validation-temp/installed-cli --app-key VortekSlicer
+```
+
 ## Core functional workflow
 
 - Use a repository test cube and an existing supported upstream printer profile
@@ -76,6 +84,34 @@ GUI preview, transforms, co-installation, packaging or clean-machine acceptance.
   schema compatibility and preservation of the original fixture files.
 - Repeat startup, import, slicing, preview, export and project round trip from
   the packaged candidate. Record crashes, missing resources and visual issues.
+
+## P1S physical spot check
+
+Use the repository's [20 mm cube](../../tests/data/test_stl/ASCII/20mmbox-LF.stl).
+Select **Bambu Lab P1S 0.4 nozzle**, **0.20mm Standard @BBL X1C**, and
+the plate type actually fitted to the machine. If the spools are Polymaker's
+PolyLite PETG and PolyLite ASA, use the respective shipped PolyLite presets
+from the Orca Filament Library. For a different Polymaker product, confirm the
+spool-specific preset before using this check.
+
+Slice each material on its own plate. In the preview, check that the bottom and
+top layers, infill, and perimeters are present. Before manually running a cube,
+check the export for the selected P1S profile and 0.4 mm nozzle, bed and nozzle
+temperature commands for the plate and material, layer transitions and
+extrusion, and the shutdown sequence. The P1S start template contains temporary
+nozzle temperatures for startup operations. Compare printing temperatures with
+the resolved preset and first-layer settings. The shipped PolyLite presets
+specify textured-plate temperatures of 70 °C for PETG and 100 °C for ASA. Confirm
+the plate supports the selected material and settings before printing.
+
+Run the PETG cube first. Observe the first layer and record any lifting,
+under-extrusion or shifts, then measure the cooled cube on X, Y and Z. Repeat
+with the ASA cube in the printer's appropriate enclosed, ventilated setup.
+Record the candidate commit, filament and plate, G-code SHA-256, measured
+dimensions and any differences from the same setup in OrcaSlicer. Keep this
+hardware result separate from offline multi-filament validation, which can use
+two compatible PLA colors and confirm both tool assignments in the preview and
+G-code without sending a job.
 
 Release acceptance requires completed evidence for these workflows, unresolved
 failures triaged, reviewed source, a reproducible build, and authorized

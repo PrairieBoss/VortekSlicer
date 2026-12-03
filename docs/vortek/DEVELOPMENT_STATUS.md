@@ -1,6 +1,48 @@
 # VortekSlicer development status
 
-Last verified: 2026-10-22, America/Regina.
+Last verified: 2026-12-02, America/Regina.
+
+## Current Windows checkpoint
+
+The development branch was checked against GitHub at
+`c8a2391eab7854b135d7bb6d87365d80e8d5e293`. The requested
+`5e9095c9a18eeca229b3108d1c97a8a981ac1f3e` is absent from the checked
+repositories and GitHub returned HTTP 422 for that SHA. The sibling
+`VortekSlicer-backups/VortekSlicer-all-refs-c8a2391eab.bundle` verified as a
+complete-history bundle with the development branch at the already-present
+baseline. Its SHA-256 matched
+`91eca5a648b666a8ba0cb331c816274b6ce35ad2a7c15a88faaaf3e2e1cfc641`.
+No later recovery bundle or patch archive was found. The generated-header fix
+was reapplied in `a9866b7adedbc36bd81e99960e7f9bdde62b4f5b`, a direct
+fast-forward from the baseline, and pushed to the development branch.
+
+| Check | Result for `a9866b7ade` | Evidence |
+| --- | --- | --- |
+| Windows native compilation | In progress with the existing VS2022 x64 dependency tree. The October build log had no exit checkpoint and no compiler processes remained when this build started. | `build-validation-logs/application-a9866b7ade.log`, source in `.commit`, wrapper exit recorded in `.exit` |
+| Focused script and native identity tests | 287 passed, one skipped. | `build-validation-logs/script-tests-a9866b7ade.log`, exit 0 |
+| Static profile validation | 66 vendors, zero errors or warnings. | `build-validation-logs/profile-validator-a9866b7ade.log`, exit 0 |
+| Hosted CI | The branch push matched no Build all trigger. The manually dispatched run used the exact revision. Windows build-script and identity checks passed, and Windows x64 dependency compilation started. | [GitHub Actions run 47028856174](https://github.com/PrairieBoss/VortekSlicer/actions/runs/47028856174) |
+| NSIS tooling | The cached NSIS 3.13 compiler and a CPack fixture passed outside the Windows sandbox. | `build-validation-logs/nsis-version-a9866b7ade.log` and `nsis-fixture-a9866b7ade.log`, both exit 0 |
+| Native CTest, install, portable ZIP and installer | Awaiting application compilation. The CPack fixture contains a text file for tool verification. | Stage results and package hashes will be recorded when available. |
+| GUI and coexistence | Desktop automation failed to initialize after retry with `helper_unknown_error: setup refresh had errors`. The host has OrcaSlicer installed. | Runtime checks are pending. |
+| Installed slice and project round trip | Awaiting the packaged launcher. | The isolated installed invocation is in [RELEASE_ACCEPTANCE.md](RELEASE_ACCEPTANCE.md). |
+
+Use the shell environment in [WINDOWS_BUILD.md](WINDOWS_BUILD.md).
+Check the active build before restarting it:
+
+```powershell
+Get-Content build-validation-logs/application-a9866b7ade.log -Tail 30
+Get-Content build-validation-logs/application-a9866b7ade.exit -ErrorAction SilentlyContinue
+Get-Process cl,link,MSBuild -ErrorAction SilentlyContinue
+```
+
+If a retry is needed after the current process exits, preserve its evidence and
+resume via `build_win.bat -s --vs 2022 -j 2 --no-configure` with the existing
+cache. The current configure found the cached uv binary. Build the native CTest
+targets with `--tests` on the next configure, stage the application with CMake
+install, and run the installed CLI gate separately. The current local artifact
+staging script is `build-validation-temp/stage-a9866b7ade.ps1` and waits for the
+native wrapper's exit file before staging the candidate.
 
 ## Current branches and source
 
